@@ -1,0 +1,36 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Telegram user data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Telegram User ID as string" },
+        "username": { "type": "string", "description": "Telegram username" },
+        "filesEncrypted": { "type": "number", "description": "Count of files encrypted by user" },
+        "joinedAt": { "type": "string", "format": "date-time", "description": "When the user first started the bot" }
+      },
+      "required": ["uid", "filesEncrypted"]
+    },
+    "GlobalStats": {
+      "title": "GlobalStats",
+      "description": "Bot-wide statistics",
+      "type": "object",
+      "properties": {
+        "totalFiles": { "type": "number", "description": "Total files encrypted across all users" },
+        "totalUsers": { "type": "number", "description": "Total unique users" }
+      },
+      "required": ["totalFiles", "totalUsers"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Individual user records"
+    },
+    "/stats/global": {
+      "schema": "GlobalStats",
+      "description": "Aggregated bot statistics"
+    }
+  }
+}

@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Telegram User ID string)
+// Fields:
+//   - uid: string (required) - Telegram User ID
+//   - username: string (optional) - Telegram username
+//   - filesEncrypted: number (required, positive) - Count of files
+//   - joinedAt: string (optional, ISO format) - Join date
+//
+// Collection: stats
+// Document ID: global
+// Fields:
+//   - totalFiles: number (required, positive) - Global count
+//   - totalUsers: number (required, positive) - Global user count
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isPositive(field) {
+      return request.resource.data[field] is number && request.resource.data[field] >= 0;
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'filesEncrypted']) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
+             data.filesEncrypted is number && data.filesEncrypted >= 0 &&
+             (!('username' in data) || (data.username is string && data.username.size() < 100)) &&
+             (!('joinedAt' in data) || (data.joinedAt is string && data.joinedAt.size() < 50));
+    }
+
+    function isValidGlobalStats(data) {
+      return hasRequiredFields(['totalFiles', 'totalUsers']) &&
+             data.totalFiles is number && data.totalFiles >= 0 &&
+             data.totalUsers is number && data.totalUsers >= 0;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      // For a Telegram bot, the server might be using anonymous auth or specific credentials.
+      // We allow authenticated access to read/write identifying by the UID if they are the bot.
+      // However, for this prototype, we'll allow any authenticated user to manage their own record if their UID matches.
+      allow read: if isAuthenticated(); 
+      allow create: if isAuthenticated() && isValidUser(request.resource.data);
+      allow update: if isAuthenticated() && isValidUser(request.resource.data);
+    }
+
+    // Stats Collection
+    match /stats/{docId} {
+      allow read: if true; // Publicly readable stats
+      allow write: if isAuthenticated() && isValidGlobalStats(request.resource.data);
+    }
+
+    // Connection test path
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "HTML Protector & Obfuscator Bot",
+  "description": "A Telegram bot for advanced HTML encryption, obfuscation, and protection with features like right-click block, domain lock, and devtools detection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
